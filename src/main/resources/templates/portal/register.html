@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{preg.title} + ' · ' + #{app.name}">会员注册 · 云栖酒店</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="portal">
+
+<div th:replace="~{fragments/portal-header :: header('')}"></div>
+
+<div class="book-wrap" style="max-width:880px">
+
+    <div class="book-card">
+        <h2 th:text="#{preg.title}">注册会员账号</h2>
+        <p class="sub">
+            <span th:text="#{preg.sub}">注册后可直接预订房间、查看并管理自己的订单。</span>
+            <a th:href="@{/login(tab='user')}" style="color:#2563eb" th:text="#{preg.loginNow}">直接登录</a>
+        </p>
+
+        <div class="flash err" th:if="${regErr}" th:text="${regErr}"></div>
+
+        <form method="post" th:action="@{/portal/register}" id="regForm">
+            <input type="hidden" name="_token" th:value="${csrfToken}">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="username"><span th:text="#{preg.username}">登录账号</span> <em>*</em></label>
+                    <input id="username" name="username" type="text" required
+                           th:placeholder="#{preg.usernamePh}"
+                           th:value="${regUsername}" autocomplete="username">
+                </div>
+                <div class="field">
+                    <label for="realName"><span th:text="#{preg.realName}">真实姓名</span> <em>*</em></label>
+                    <input id="realName" name="realName" type="text" required
+                           th:placeholder="#{preg.realNamePh}" th:value="${regRealName}">
+                </div>
+                <div class="field">
+                    <label for="phone" th:text="#{common.col.phone}">手机号</label>
+                    <input id="phone" name="phone" type="text" th:placeholder="#{preg.phonePh}"
+                           th:value="${regPhone}" autocomplete="tel">
+                </div>
+                <div class="field">
+                    <label for="password"><span th:text="#{preg.password}">登录密码</span> <em>*</em></label>
+                    <input id="password" name="password" type="password" required
+                           th:placeholder="#{preg.passwordPh}" autocomplete="new-password">
+                </div>
+                <div class="field">
+                    <label for="password2"><span th:text="#{preg.password2}">确认密码</span> <em>*</em></label>
+                    <input id="password2" name="password2" type="password" required
+                           th:placeholder="#{preg.password2Ph}" autocomplete="new-password">
+                    <div class="hint" th:text="#{preg.hint}">两次输入需一致；密码由 BCrypt 加密后入库。</div>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:20px">
+                <button class="btn-primary" type="submit" style="height:42px;padding:0 26px" th:text="#{preg.submit}">注册并登录</button>
+                <a class="btn-line" th:href="@{/login(tab='user')}" style="height:42px;line-height:24px" th:text="#{preg.toLogin}">已有账号，去登录</a>
+            </div>
+        </form>
+
+        <div class="login-hint" style="margin-top:18px" th:text="#{preg.note}">
+            说明：注册写入 sys_user 表，新用户角色为 MEMBER、状态为启用。
+        </div>
+    </div>
+</div>
+
+<footer class="p-footer" th:text="#{footer.address}">
+    云栖酒店 · 贵阳市观山湖区长岭北路 88 号 · 0851-8888 8888
+</footer>
+
+</body>
+</html>

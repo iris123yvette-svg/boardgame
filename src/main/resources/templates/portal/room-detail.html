@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{common.roomNo(${room.roomNo})} + ' · ' + #{app.name}">房间详情 · 云栖酒店</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="portal">
+
+<div th:replace="~{fragments/portal-header :: header('rooms')}"></div>
+
+<div class="book-wrap" style="max-width:1080px">
+
+    <div class="crumb">
+        <a th:href="@{/portal/rooms}" th:text="#{nav.rooms}">房间预订</a>
+        <span>/</span>
+        <span th:text="#{common.roomNo(${room.roomNo})}">201 房</span>
+    </div>
+
+    <div class="flash err" th:if="${errMsg}" th:text="${errMsg}"></div>
+
+    <div class="detail-grid">
+
+        <!-- 左：图片 + 房型信息 -->
+        <div>
+            <div class="detail-photo" th:style="'background-image:url(' + ${room.image != null ? room.image : type.image} + ')'"></div>
+
+            <div class="book-card" style="margin-top:16px">
+                <h2 th:text="${type.name} + ' · ' + ${room.roomNo} + ' ' + #{pdetail.roomSuffix}">标准双人间 · 201 房</h2>
+                <p class="sub" th:text="${type.description}">25㎡，两张1.2米单人床</p>
+
+                <div class="info-grid">
+                    <div><span th:text="#{common.col.type}">房型</span><b th:text="${type.name}">标准双人间</b></div>
+                    <div><span th:text="#{pdetail.bed}">床型</span><b th:text="${type.bedType}">双床</b></div>
+                    <div><span th:text="#{common.col.floor}">楼层</span><b th:text="#{common.floorUnit(${room.floor})}">2 层</b></div>
+                    <div><span th:text="#{common.col.roomStatus}">房态</span>
+                        <b><span class="pill" th:classappend="${@dict.roomPill(room.status)}"
+                                 th:text="${@dict.room(room.status)}">可预订</span></b>
+                    </div>
+                    <div><span th:text="#{pdetail.price}">门市价</span><b class="price"
+                            th:text="'¥' + ${#numbers.formatDecimal(type.price, 0, 'COMMA', 0, 'POINT')}">¥298</b></div>
+                    <div><span th:text="#{pdetail.sameType}">同房型</span><b th:text="#{front.roomCountUnit(${type.roomCount})}">8 间</b></div>
+                </div>
+            </div>
+
+            <div class="book-card" style="margin-top:16px" th:if="${!#lists.isEmpty(sameType)}">
+                <h2 style="font-size:16px" th:text="#{pdetail.sameTitle}">同房型其他房间</h2>
+                <p class="sub" th:text="#{pdetail.sameSub}">如果这间不合心意，可以换一间</p>
+                <div class="same-room-list">
+                    <a class="same-room" th:each="s : ${sameType}"
+                       th:href="@{/portal/rooms/{id}(id=${s.id})}">
+                        <b th:text="${s.roomNo}">202</b>
+                        <span class="pill" th:classappend="${@dict.roomPill(s.status)}"
+                              th:text="${@dict.room(s.status)}">可预订</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右：预订表单 -->
+        <div class="book-card sticky-card">
+            <h2 th:text="#{pdetail.bookTitle}">预订这间房</h2>
+            <p class="sub" th:text="#{pdetail.bookSub}">选择入住与离店日期，系统自动计算总价</p>
+
+            <form method="post" th:action="@{/portal/book}" id="bookForm">
+                <input type="hidden" name="roomId" th:value="${room.id}">
+                <input type="hidden" name="_token" th:value="${csrfToken}">
+
+                <div class="field">
+                    <label for="startDate"><span th:text="#{pdetail.checkIn}">入住日期</span> <em>*</em></label>
+                    <input id="startDate" type="date" name="startDate" required
+                           th:min="${today}"
+                           th:value="${bookStart != null ? bookStart : ''}">
+                </div>
+                <div class="field">
+                    <label for="endDate"><span th:text="#{pdetail.checkOut}">离店日期</span> <em>*</em></label>
+                    <input id="endDate" type="date" name="endDate" required
+                           th:min="${today}"
+                           th:value="${bookEnd != null ? bookEnd : ''}">
+                </div>
+
+                <div class="summary-box">
+                    <div><span th:text="#{pdetail.unitPrice}">房型单价</span>：<b th:text="'¥' + ${#numbers.formatDecimal(type.price, 0, 'COMMA', 0, 'POINT')}"
+                                    th:attr="data-price=${type.price}">¥298</b> <span th:text="#{prooms.perNight}">/晚</span></div>
+                    <div><span th:text="#{pdetail.nights}">入住晚数</span>：<b id="nightsText">—</b></div>
+                    <div><span th:text="#{pdetail.estimate}">预估总价</span>：<b class="price" id="totalText">—</b></div>
+                </div>
+
+                <div class="login-err" style="margin-top:14px" th:if="${session.guestId == null}"
+                     th:text="#{pdetail.loginFirst}">
+                    预订需要先登录。
+                </div>
+
+                <button class="btn-primary" type="submit" style="width:100%;height:44px;margin-top:14px"
+                        th:disabled="${room.status != 'AVAILABLE'}"
+                        th:text="${room.status != 'AVAILABLE' ? #messages.msg('pdetail.unavailable') : #messages.msg('pdetail.submit')}">提交预订</button>
+
+                <div class="login-tip" style="margin-top:10px" th:text="#{pdetail.tip}">
+                    提交后订单状态为待支付。
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="p-footer" th:text="#{footer.address}">
+    云栖酒店 · 贵阳市观山湖区长岭北路 88 号 · 0851-8888 8888
+</footer>
+
+<script th:inline="javascript">
+    (function () {
+        var MSG_NIGHT = /*[[#{common.nights('')}]]*/ ' 晚';
+        var MSG_BAD = /*[[#{pdetail.badDate}]]*/ '日期不正确';
+        var priceEl = document.querySelector('[data-price]');
+        var price = priceEl ? parseFloat(priceEl.getAttribute('data-price')) : 0;
+        var start = document.getElementById('startDate');
+        var end = document.getElementById('endDate');
+        var nightsText = document.getElementById('nightsText');
+        var totalText = document.getElementById('totalText');
+
+        function calc() {
+            if (!start.value || !end.value) {
+                nightsText.textContent = '—';
+                totalText.textContent = '—';
+                return;
+            }
+            var a = new Date(start.value), b = new Date(end.value);
+            var nights = Math.round((b - a) / 86400000);
+            if (nights <= 0) {
+                nightsText.textContent = MSG_BAD;
+                totalText.textContent = '—';
+                return;
+            }
+            nightsText.textContent = nights + MSG_NIGHT;
+            totalText.textContent = '¥' + (price * nights).toFixed(0);
+        }
+
+        start.addEventListener('change', function () {
+            if (start.value) {
+                end.min = start.value;
+            }
+            calc();
+        });
+        end.addEventListener('change', calc);
+        calc();
+    })();
+</script>
+</body>
+</html>

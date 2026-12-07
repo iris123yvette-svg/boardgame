@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${#messages.msg('nav.frontdesk')}, 'frontdesk', ~{::main})}">
+<body>
+<main>
+
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-label" th:text="#{front.total}">在册客房</div>
+            <div class="stat-value" th:text="${roomCount}">30</div>
+            <div class="stat-hint" th:text="#{front.totalHint(${roomCount})}">2—5 层共 30 间</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-label" th:text="#{front.available}">可预订</div>
+            <div class="stat-value" th:text="${available}">24</div>
+            <div class="stat-hint" th:text="#{front.availableHint}">可直接安排散客</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label" th:text="#{front.booked}">已预订</div>
+            <div class="stat-value" th:text="${booked}">4</div>
+            <div class="stat-hint" th:text="#{front.bookedHint}">含已支付待入住</div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-label" th:text="#{front.maintenance}">维修中</div>
+            <div class="stat-value" th:text="${maintenance}">2</div>
+            <div class="stat-hint" th:text="#{front.maintenanceHint}">暂不可售</div>
+        </div>
+    </div>
+
+    <!-- 房态看板 -->
+    <div class="section-head">
+        <div>
+            <h2 th:text="#{front.boardTitle}">房态看板</h2>
+            <p th:text="#{front.boardSub}">按楼层展示房间状态，颜色对应可预订 / 已预订 / 维修中</p>
+        </div>
+        <div class="board-legend">
+            <span class="pill pill-free" th:text="#{room.status.AVAILABLE}">可预订</span>
+            <span class="pill pill-booked" th:text="#{room.status.BOOKED}">已预订</span>
+            <span class="pill pill-repair" th:text="#{room.status.MAINTENANCE}">维修中</span>
+        </div>
+    </div>
+
+    <div class="floor-block" th:each="floor : ${roomsByFloor}">
+        <div class="floor-title">
+            <span th:text="#{common.floorUnit(${floor.key})}">2 层</span>
+            <span th:text="#{front.roomCountUnit(${#lists.size(floor.value)})}">10 间</span>
+        </div>
+        <div class="room-grid">
+            <div class="room-tile" th:each="rm : ${floor.value}"
+                 th:classappend="${rm.status == 'AVAILABLE' ? 'free' : (rm.status == 'BOOKED' ? 'booked' : 'repair')}">
+                <div class="rt-top">
+                    <span class="rt-no" th:text="${rm.roomNo}">201</span>
+                    <span class="pill" th:classappend="${@dict.roomPill(rm.status)}"
+                          th:text="${@dict.room(rm.status)}">可预订</span>
+                </div>
+                <div class="rt-type"
+                     th:text="${rm.typeName} + ' · ¥' + ${#numbers.formatDecimal(rm.price, 0, 'COMMA', 0, 'POINT')}">
+                    标准双人间
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 待入住 -->
+    <div class="section-head" style="margin-top:26px">
+        <div>
+            <h2 th:text="#{front.arrivalsTitle}">待入住（已支付）</h2>
+            <p th:text="#{front.arrivalsSub}">核对订单与证件后点击「办理入住」，房间转为已入住</p>
+        </div>
+        <span class="text-muted" th:text="#{front.orderCount(${#lists.size(arrivals)})}">共 0 单</span>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom:22px">
+        <table class="data">
+            <thead>
+            <tr>
+                <th th:text="#{common.col.bookingNo}">订单号</th>
+                <th th:text="#{common.col.guest}">住客</th>
+                <th th:text="#{common.col.room}">房间</th>
+                <th th:text="#{common.col.stay}">入住 / 离店</th>
+                <th th:text="#{common.col.total}">总价</th>
+                <th style="width:120px" th:text="#{common.col.actions}">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${arrivals}">
+                <td class="cell-strong" th:text="${b.bookingNo}">BK20261212001</td>
+                <td th:text="${b.userRealName}">吴楠</td>
+                <td th:text="${b.roomNo} + ' · ' + ${b.typeName}">202 · 高级大床房</td>
+                <td th:text="${b.startDate} + ' — ' + ${b.endDate}">2026-12-12 至 2026-12-13</td>
+                <td class="money"
+                    th:text="'¥' + ${#numbers.formatDecimal(b.totalPrice, 0, 'COMMA', 0, 'POINT')}">¥468</td>
+                <td>
+                    <form method="post" th:action="@{/booking/check-in}">
+                        <input type="hidden" name="id" th:value="${b.id}">
+                        <input type="hidden" name="_token" th:value="${csrfToken}">
+                        <button class="btn-mini ok" type="submit"
+                                th:attr="data-confirm=#{booking.confirmCheckInFront}"
+                                onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                th:text="#{booking.checkIn}">办理入住</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(arrivals)}">
+                <td colspan="6">
+                    <div class="empty" th:text="#{front.noArrivals}">暂无待入住订单</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 在住 / 待退房 -->
+    <div class="section-head">
+        <div>
+            <h2 th:text="#{front.departuresTitle}">在住 / 待退房（已入住）</h2>
+            <p th:text="#{front.departuresSub}">退房后房间自动恢复为可预订，订单状态转为已完成</p>
+        </div>
+        <span class="text-muted" th:text="#{front.orderCount(${#lists.size(departures)})}">共 0 单</span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th th:text="#{common.col.bookingNo}">订单号</th>
+                <th th:text="#{common.col.guest}">住客</th>
+                <th th:text="#{common.col.room}">房间</th>
+                <th th:text="#{common.col.stay}">入住 / 离店</th>
+                <th th:text="#{common.col.total}">总价</th>
+                <th style="width:120px" th:text="#{common.col.actions}">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${departures}">
+                <td class="cell-strong" th:text="${b.bookingNo}">BK20261203001</td>
+                <td th:text="${b.userRealName}">张三</td>
+                <td th:text="${b.roomNo} + ' · ' + ${b.typeName}">201 · 标准双人间</td>
+                <td th:text="${b.startDate} + ' — ' + ${b.endDate}">2026-12-03 至 2026-12-07</td>
+                <td class="money"
+                    th:text="'¥' + ${#numbers.formatDecimal(b.totalPrice, 0, 'COMMA', 0, 'POINT')}">¥1192</td>
+                <td>
+                    <form method="post" th:action="@{/booking/check-out}">
+                        <input type="hidden" name="id" th:value="${b.id}">
+                        <input type="hidden" name="_token" th:value="${csrfToken}">
+                        <button class="btn-mini warn" type="submit"
+                                th:attr="data-confirm=#{booking.confirmCheckOut}"
+                                onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                th:text="#{booking.checkOut}">办理退房</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(departures)}">
+                <td colspan="6">
+                    <div class="empty" th:text="#{front.noDepartures}">暂无在住订单</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

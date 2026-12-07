@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 通用二次确认弹窗：th:replace="~{fragments/confirm :: dialog}" -->
+<!-- 删除 / 取消 / 办理入住 / 办理退房 / 退款统一走这里，替代浏览器原生 confirm -->
+<div class="modal-mask" id="confirmModal" th:fragment="dialog">
+    <div class="modal-box narrow">
+        <div class="modal-head">
+            <h3 th:text="#{confirm.title}">操作确认</h3>
+            <button class="close" type="button" onclick="closeModal('confirmModal')">×</button>
+        </div>
+        <div class="modal-body">
+            <p class="confirm-text" id="confirmText" th:text="#{confirm.default}">确定执行该操作吗？</p>
+        </div>
+        <div class="modal-foot">
+            <button class="btn-line" type="button" onclick="closeModal('confirmModal')" th:text="#{confirm.no}">返回</button>
+            <button class="btn-danger solid" type="button" id="confirmOk" th:text="#{confirm.yes}">确定执行</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${#messages.msg('nav.member')}, 'member', ~{::main})}">
+<body>
+<main>
+
+    <div class="section-head">
+        <div>
+            <h2 th:text="#{member.title}">会员与账号</h2>
+            <p th:text="#{member.sub}">数据取自 sys_user 表：账号、姓名、手机号、角色与启用状态</p>
+        </div>
+        <div class="cell-sub" th:text="#{member.summary(${totalUsers}, ${memberCount}, ${staffCount})}">注册用户 12 · 会员 7 · 员工 3</div>
+    </div>
+
+    <!-- 筛选 -->
+    <form class="filter-bar" method="get" th:action="@{/member/list}">
+        <label for="kw" th:text="#{common.keyword}">关键字</label>
+        <input id="kw" name="keyword" type="text" th:placeholder="#{member.kwPh}" th:value="${keyword}">
+
+        <label for="role" th:text="#{common.col.role}">角色</label>
+        <select id="role" name="role">
+            <option value="" th:text="#{common.allRoles}">全部角色</option>
+            <option value="MEMBER" th:selected="${role == 'MEMBER'}" th:text="#{common.role.MEMBER}">会员</option>
+            <option value="GUEST" th:selected="${role == 'GUEST'}" th:text="#{common.role.GUEST}">游客</option>
+            <option value="RECEPTIONIST" th:selected="${role == 'RECEPTIONIST'}" th:text="#{common.role.RECEPTIONIST}">前台</option>
+            <option value="ADMIN" th:selected="${role == 'ADMIN'}" th:text="#{common.role.ADMIN}">管理员</option>
+        </select>
+
+        <label for="st" th:text="#{common.status}">状态</label>
+        <select id="st" name="status">
+            <option value="" th:text="#{common.allStatus}">全部状态</option>
+            <option value="1" th:selected="${status == '1'}" th:text="#{member.enabled}">启用</option>
+            <option value="0" th:selected="${status == '0'}" th:text="#{member.disabled}">禁用</option>
+        </select>
+
+        <button class="btn-primary" type="submit" th:text="#{common.search}">查询</button>
+        <a class="btn-line" th:href="@{/member/list}" th:text="#{common.reset}">重置</a>
+
+        <span class="spacer"></span>
+        <span class="text-muted" th:text="#{common.result(${pageData.total})}">当前 12 条结果</span>
+    </form>
+
+    <!-- 列表 -->
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th style="width:150px" th:text="#{member.col.account}">账号</th>
+                <th style="width:130px" th:text="#{member.col.name}">姓名</th>
+                <th style="width:140px" th:text="#{common.col.role}">角色</th>
+                <th style="width:150px" th:text="#{common.col.phone}">手机号</th>
+                <th style="width:100px" th:text="#{common.status}">状态</th>
+                <th th:text="#{member.col.note}">说明</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${pageData.list}">
+                <td>
+                    <div class="cell-strong" th:text="${u.username}">member01</div>
+                    <div class="cell-sub" th:text="'ID ' + ${u.id}">ID 4</div>
+                </td>
+                <td th:text="${u.realName}">张三</td>
+                <td>
+                    <span class="pill" th:classappend="${@dict.rolePill(u.role)}"
+                          th:text="${@dict.role(u.role)}">会员</span>
+                </td>
+                <td th:text="${@dict.phone(u.phone)}">138****0004</td>
+                <td>
+                    <span class="pill" th:classappend="${u.status == 1 ? 'pill-ok' : 'pill-cancel'}"
+                          th:text="${u.status == 1 ? #messages.msg('member.enabled') : #messages.msg('member.disabled')}">启用</span>
+                </td>
+                <td class="text-muted"
+                    th:text="${u.role == 'ADMIN' ? #messages.msg('member.note.ADMIN') :
+                              (u.role == 'RECEPTIONIST' ? #messages.msg('member.note.RECEPTIONIST') :
+                              (u.role == 'MEMBER' ? #messages.msg('member.note.MEMBER') : #messages.msg('member.note.GUEST')))}">说明</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(pageData.list)}">
+                <td colspan="6">
+                    <div class="empty" th:text="#{member.empty}">没有符合条件的账号</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div th:replace="~{fragments/pagination :: bar(${pageData}, '/member/list', ${query})}"></div>
+    </div>
+
+</main>
+</body>
+</html>

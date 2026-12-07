@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${#messages.msg('nav.reports')}, 'reports', ~{::main})}">
+<body>
+<main>
+
+    <!-- KPI -->
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-label" th:text="#{report.revenue}">累计订单收入</div>
+            <div class="stat-value" th:text="'¥ ' + ${#numbers.formatDecimal(revenue, 0, 'COMMA', 0, 'POINT')}">¥ 0</div>
+            <div class="stat-hint" th:text="#{report.revenueHint(${validCount})}">有效订单</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-label" th:text="#{report.nights}">累计间夜</div>
+            <div class="stat-value" th:text="${nights}">0</div>
+            <div class="stat-hint" th:text="#{report.nightsHint(${roomCount})}">客房总数</div>
+        </div>
+        <div class="stat-card amber">
+            <div class="stat-label" th:text="#{index.adr}">平均房价 ADR</div>
+            <div class="stat-value" th:text="'¥ ' + ${adr}">¥ 0</div>
+            <div class="stat-hint" th:text="#{report.adrHint}">总收入 ÷ 总间夜</div>
+        </div>
+        <div class="stat-card violet">
+            <div class="stat-label" th:text="#{report.avgNights}">平均入住天数</div>
+            <div class="stat-value" th:text="#{report.avgNightUnit(${avgNights})}">0 晚</div>
+            <div class="stat-hint" th:text="#{report.bookingHint(${bookingCount})}">订单总数</div>
+        </div>
+    </div>
+
+    <!-- 上排：入住趋势（大） + 订单状态（窄） -->
+    <div class="rp-top">
+
+        <div class="card">
+            <div class="panel-head">
+                <h3 th:text="#{report.trend}">近 7 日入住量趋势</h3>
+                <span th:text="#{report.trendSub}">按入住日期归集，单位：间</span>
+            </div>
+
+            <div class="chart-box">
+                <svg viewBox="0 0 680 240" role="img" th:attr="aria-label=#{report.trendAria}">
+                    <defs>
+                        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22"/>
+                            <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+
+                    <line x1="46" y1="22" x2="662" y2="22" stroke="#eef2f8" stroke-width="1"/>
+                    <line x1="46" y1="111" x2="662" y2="111" stroke="#eef2f8" stroke-width="1"/>
+                    <line x1="46" y1="200" x2="662" y2="200" stroke="#dbe4f0" stroke-width="1"/>
+
+                    <text x="38" y="26" text-anchor="end" font-size="10.5" fill="#94a3b8" th:text="#{index.peak}">峰值</text>
+                    <text x="38" y="115" text-anchor="end" font-size="10.5" fill="#94a3b8">50%</text>
+                    <text x="38" y="204" text-anchor="end" font-size="10.5" fill="#94a3b8">0</text>
+
+                    <path th:attr="d=${trend.area}" fill="url(#areaGrad)"/>
+                    <polyline th:attr="points=${trend.points}"
+                              fill="none" stroke="#2563eb" stroke-width="2.4"
+                              stroke-linejoin="round" stroke-linecap="round"/>
+
+                    <g th:each="d, st : ${trend.dots}">
+                        <circle th:attr="cx=${d.x},cy=${d.y}" r="4.2" fill="#fff" stroke="#2563eb" stroke-width="2.4"/>
+                        <text th:attr="x=${d.x},y=${d.labelY}" text-anchor="middle"
+                              font-size="10.5" font-weight="600" fill="#2563eb"
+                              th:text="#{front.roomCountUnit(${dailyCounts[st.index]})}">0 间</text>
+                        <text th:attr="x=${d.x},y=${d.axisY}" text-anchor="middle"
+                              font-size="10.5" fill="#94a3b8" th:text="${d.label}">01-01</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="rp-sum">
+                <div><span th:text="#{report.weekNights}">7 日入住合计</span><b th:text="#{report.weekNightsUnit(${weekNights})}">0 间夜</b></div>
+                <div><span th:text="#{report.weekMoney}">7 日订单营收</span><b th:text="'¥' + ${#numbers.formatDecimal(weekMoney, 0, 'COMMA', 0, 'POINT')}">¥0</b></div>
+                <div><span th:text="#{report.peak}">单日峰值</span><b th:text="#{front.roomCountUnit(${peakCount})}">0 间</b></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="panel-head">
+                <h3 th:text="#{index.statusShare}">订单状态分布</h3>
+                <span th:text="#{front.orderCount(${bookingCount})}">共 51 单</span>
+            </div>
+
+            <div class="donut-wrap">
+                <div class="donut" th:style="'background:' + ${statusDonut.gradient}">
+                    <div class="donut-center">
+                        <strong th:text="#{front.orderCount(${statusDonut.total})}">51 单</strong>
+                        <span th:text="#{index.allOrders}">全部订单</span>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-row" th:each="it : ${statusDonut.legend}">
+                        <span class="legend-dot" th:style="'background:' + ${it.color}"></span>
+                        <span class="lg-name" th:text="${@dict.booking(it.name)}">待支付</span>
+                        <span class="lg-money" th:text="#{front.orderCount(${it.amount})}">0 单</span>
+                        <span class="lg-pct" th:text="${it.pct} + '%'">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下排：房型收入 / 支付方式 / 房型均价 -->
+    <div class="rp-bottom">
+
+        <div class="card">
+            <div class="panel-head">
+                <h3 th:text="#{index.typeShare}">房型收入分布</h3>
+                <span th:text="#{index.typeShareSub}">按房型汇总订单总价</span>
+            </div>
+            <div class="hbar">
+                <div class="hbar-row" th:each="c : ${typeBars}">
+                    <div class="hbar-top">
+                        <b th:text="${c.name}">标准双人间</b>
+                        <span th:text="'¥' + ${#numbers.formatDecimal(c.value, 0, 'COMMA', 0, 'POINT')}">¥0</span>
+                    </div>
+                    <div class="hbar-track">
+                        <div class="hbar-fill" th:style="'width:' + ${c.pct} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="panel-head">
+                <h3 th:text="#{index.method}">支付方式金额</h3>
+                <span th:text="#{report.methodSub}">仅统计支付成功</span>
+            </div>
+            <div class="vbar">
+                <div class="vbar-item" th:each="m : ${methodBars}">
+                    <span class="vbar-val" th:text="${#numbers.formatDecimal(m.value, 0, 'COMMA', 0, 'POINT')}">0</span>
+                    <div class="vbar-fill" th:style="'height:' + ${m.pct} + '%'"></div>
+                    <span class="vbar-name" th:text="${@dict.method(m.name)}">支付宝</span>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(methodBars)}" th:text="#{index.noPayment}">暂无成功支付</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="panel-head">
+                <h3 th:text="#{report.priceTitle}">房型挂牌价</h3>
+                <span th:text="#{report.priceSub}">单位：元 / 晚</span>
+            </div>
+            <div class="hbar">
+                <div class="hbar-row" th:each="c : ${priceBars}">
+                    <div class="hbar-top">
+                        <b th:text="${c.name}">标准双人间</b>
+                        <span th:text="'¥' + ${#numbers.formatDecimal(c.value, 0, 'COMMA', 0, 'POINT')}">¥0</span>
+                    </div>
+                    <div class="hbar-track">
+                        <div class="hbar-fill green" th:style="'width:' + ${c.pct} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tip-box" style="margin:4px 0 0" th:text="#{report.tip}">
+        图表由服务端实时聚合计算，使用内联 SVG 与 CSS 绘制，不依赖外部图表库。
+    </div>
+
+</main>
+</body>
+</html>

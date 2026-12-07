@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 用户端公共头部：th:replace="~{fragments/portal-header :: header('rooms')}" -->
+<header class="p-header" th:fragment="header(active)">
+    <div class="p-header-inner">
+        <a class="p-brand" th:href="@{/portal}">
+            <span class="mark" th:text="#{app.mark}">云</span>
+            <span th:text="#{app.brand}">云栖酒店</span>
+        </a>
+
+        <nav class="p-nav">
+            <a th:classappend="${active == 'home'} ? 'on'" th:href="@{/portal}" th:text="#{pnav.home}">首页</a>
+            <a th:classappend="${active == 'rooms'} ? 'on'" th:href="@{/portal/rooms}" th:text="#{nav.rooms}">房间预订</a>
+            <a th:if="${session.guestId != null}"
+               th:classappend="${active == 'mine'} ? 'on'" th:href="@{/portal/mine}" th:text="#{nav.mine}">我的预订</a>
+            <a th:href="@{'/portal#service'}" th:text="#{pnav.service}">服务</a>
+        </nav>
+
+        <div class="p-actions" th:if="${session.guestId == null}">
+            <a class="btn-ghost" th:href="@{/login(tab='user')}" th:text="#{pnav.login}">登录</a>
+            <a class="btn-ghost" th:href="@{/portal/register}" th:text="#{pnav.register}">注册</a>
+            <a class="btn-primary" th:href="@{/portal/rooms}" th:text="#{pnav.bookNow}">立即预订</a>
+        </div>
+
+        <div class="p-actions" th:if="${session.guestId != null}">
+            <a class="p-user" th:href="@{/portal/mine}">
+                <span class="p-avatar" th:text="${session.guestInitial != null ? session.guestInitial : '客'}">张</span>
+                <b th:text="${session.guestName}">张三</b>
+            </a>
+            <a class="btn-ghost" th:href="@{/portal/logout}" th:text="#{topbar.logout}">退出</a>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

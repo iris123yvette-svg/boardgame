@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="page(title, active, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · ' + #{app.name}">云栖酒店管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- ================= 侧边栏 ================= -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">云</div>
+            <div class="brand-text">
+                <strong th:text="#{app.brand}">云栖酒店</strong>
+                <span>Hotel Admin</span>
+            </div>
+        </div>
+
+        <nav class="nav-group">
+            <div class="nav-label" th:text="#{nav.group.user}">用户端</div>
+            <a class="nav-item" th:classappend="${active == 'portal'} ? 'active'" th:href="@{/portal}">
+                <i>⌂</i><span th:text="#{nav.portal}">门户首页</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'rooms'} ? 'active'" th:href="@{/portal/rooms}">
+                <i>▤</i><span th:text="#{nav.rooms}">房间预订</span>
+            </a>
+            <a class="nav-item" th:if="${session.guestId != null}"
+               th:classappend="${active == 'mine'} ? 'active'" th:href="@{/portal/mine}">
+                <i>☰</i><span th:text="#{nav.mine}">我的预订</span>
+            </a>
+        </nav>
+
+        <nav class="nav-group">
+            <div class="nav-label" th:text="#{nav.group.staff}">前台接待</div>
+            <a class="nav-item" th:classappend="${active == 'frontdesk'} ? 'active'" th:href="@{/frontdesk}">
+                <i>▦</i><span th:text="#{nav.board}">房态看板</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'booking'} ? 'active'" th:href="@{/booking/list}">
+                <i>☷</i><span th:text="#{nav.booking}">预订订单</span>
+            </a>
+        </nav>
+
+        <!-- 支付记录按 RBAC 矩阵只对 ADMIN 开放（RECEPTIONIST 无权访问 /api/payments），菜单同步收紧 -->
+        <nav class="nav-group" th:if="${session.role == 'ADMIN'}">
+            <div class="nav-label" th:text="#{nav.group.admin}">经理工作台</div>
+            <a class="nav-item" th:classappend="${active == 'index'} ? 'active'" th:href="@{/index}">
+                <i>◫</i><span th:text="#{nav.index}">数据收益</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'room'} ? 'active'" th:href="@{/room/list}">
+                <i>▥</i><span th:text="#{nav.room}">房间管理</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'member'} ? 'active'" th:href="@{/member/list}">
+                <i>◎</i><span th:text="#{nav.member}">会员管理</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'payment'} ? 'active'" th:href="@{/payment/list}">
+                <i>¥</i><span th:text="#{nav.payment}">支付记录</span>
+            </a>
+            <a class="nav-item" th:classappend="${active == 'reports'} ? 'active'" th:href="@{/reports/stats}">
+                <i>◔</i><span th:text="#{nav.reports}">数据报表</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-foot">
+            <span th:text="#{app.brand} + ' · ' + #{app.tagline}">云栖酒店 · 预订管理</span>
+            <span>Thymeleaf + Bootstrap</span>
+        </div>
+    </aside>
+
+    <!-- ================= 主区域 ================= -->
+    <div class="main">
+
+        <header class="topbar">
+            <div class="topbar-title">
+                <h1 th:text="${title}">页面标题</h1>
+                <span class="topbar-sub" th:text="#{app.sub}">酒店业务管理</span>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="lang-switch">
+                    <a th:href="@{''(lang='zh_CN')}">中文</a>
+                    <a th:href="@{''(lang='en_US')}">EN</a>
+                </div>
+                <a class="btn-ghost" th:href="@{/portal}" th:text="#{topbar.portal}">用户端</a>
+                <div class="user-chip">
+                    <div class="avatar" th:text="${session.loginInitial != null ? session.loginInitial : '云'}">云</div>
+                    <div>
+                        <strong th:text="${session.loginName}">前台</strong>
+                        <span th:text="${@dict.roleText(session.role)}">接待组</span>
+                    </div>
+                </div>
+                <a class="btn-ghost" th:href="@{/logout}" th:text="#{topbar.logout}">退出</a>
+            </div>
+        </header>
+
+        <div class="page-body">
+
+            <div class="flash" th:if="${msg}" th:text="${msg}"></div>
+            <div class="flash err" th:if="${errMsg}" th:text="${errMsg}"></div>
+
+            <div th:replace="${content}"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================= 通用二次确认弹窗 ================= -->
+<div th:replace="~{fragments/confirm :: dialog}"></div>
+
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

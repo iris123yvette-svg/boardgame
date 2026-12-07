@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{prooms.title} + ' · ' + #{app.name}">房间预订 · 云栖酒店</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="portal">
+
+<div th:replace="~{fragments/portal-header :: header('rooms')}"></div>
+
+<div class="book-wrap" style="max-width:1160px">
+
+    <div class="p-section-title">
+        <div>
+            <h2 th:text="#{prooms.title}">房间预订</h2>
+            <p th:text="#{prooms.sub}">按房型、价格区间、房态筛选，点击卡片查看房间详情并预订</p>
+        </div>
+        <span class="text-muted" style="font-size:12.5px" th:text="#{prooms.source}">数据来源：room 表实时统计</span>
+    </div>
+
+    <div class="flash err" th:if="${errMsg}" th:text="${errMsg}"></div>
+    <div class="flash" th:if="${msg}" th:text="${msg}"></div>
+
+    <!-- 多条件筛选：GET 提交，翻页保留条件 -->
+    <form class="filter-bar" method="get" th:action="@{/portal/rooms}">
+        <label for="fType" th:text="#{common.col.type}">房型</label>
+        <select id="fType" name="roomType">
+            <option value="" th:text="#{common.allTypes}">全部房型</option>
+            <option th:each="t : ${types}" th:value="${t.id}" th:selected="${roomType != null and roomType == t.id}"
+                    th:text="${t.name}">房型</option>
+        </select>
+
+        <label for="fMin" th:text="#{common.col.price}">价格</label>
+        <input id="fMin" type="number" name="minPrice" min="0" step="10" th:placeholder="#{prooms.min}" th:value="${minPrice}">
+        <span class="text-muted">—</span>
+        <input type="number" name="maxPrice" min="0" step="10" th:placeholder="#{prooms.max}" th:value="${maxPrice}">
+
+        <label for="fStatus" th:text="#{common.col.roomStatus}">房态</label>
+        <select id="fStatus" name="status">
+            <option value="" th:text="#{common.all}">全部</option>
+            <option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}" th:text="#{room.status.AVAILABLE}">可预订</option>
+            <option value="BOOKED" th:selected="${status == 'BOOKED'}" th:text="#{room.status.BOOKED}">已预订</option>
+            <option value="MAINTENANCE" th:selected="${status == 'MAINTENANCE'}" th:text="#{room.status.MAINTENANCE}">维修中</option>
+        </select>
+
+        <label for="fKw" th:text="#{common.col.roomNo}">房号</label>
+        <input id="fKw" type="text" name="keyword" th:placeholder="#{room.kwPh}" th:value="${keyword}" style="min-width:100px">
+
+        <button class="btn-primary" type="submit" th:text="#{prooms.filter}">筛选</button>
+        <a class="btn-line" th:href="@{/portal/rooms}" th:text="#{common.reset}">重置</a>
+        <div class="spacer"></div>
+        <span class="text-muted" style="font-size:12.5px"
+              th:text="#{prooms.result(${pageData.total})}">共 0 间符合条件</span>
+    </form>
+
+    <!-- 房间卡片 -->
+    <div class="room-card-grid">
+        <div class="room-card" th:each="r : ${pageData.list}">
+            <div class="room-card-thumb" th:style="'background-image:url(' + ${r.image} + ')'">
+                <span class="badge-left" th:text="${r.typeName}">标准双人间</span>
+            </div>
+            <div class="room-card-body">
+                <div class="room-card-head">
+                    <h3 th:text="#{common.roomNo(${r.roomNo})}">201 房</h3>
+                    <span class="pill" th:classappend="${@dict.roomPill(r.status)}"
+                          th:text="${@dict.room(r.status)}">可预订</span>
+                </div>
+                <div class="type-meta">
+                    <span th:text="${r.typeName}">标准双人间</span>
+                    <span th:text="#{common.floorUnit(${r.floor})}">2 层</span>
+                </div>
+                <div class="type-foot">
+                    <div>
+                        <span class="price" th:text="'¥' + ${#numbers.formatDecimal(r.price, 0, 'COMMA', 0, 'POINT')}">¥298</span>
+                        <small th:text="#{prooms.perNight}">/晚</small>
+                    </div>
+                    <a class="btn-primary" style="padding:8px 14px"
+                       th:href="@{/portal/rooms/{id}(id=${r.id})}" th:text="#{prooms.detail}">查看详情</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(pageData.list)}" th:text="#{prooms.empty}">没有符合条件的房间</div>
+
+    <!-- 公共分页组件：显示总条数与总页数 -->
+    <div class="card" style="margin-top:14px" th:if="${pageData.total > 0}">
+        <div th:replace="~{fragments/pagination :: bar(${pageData}, '/portal/rooms', ${query})}"></div>
+    </div>
+</div>
+
+<footer class="p-footer" th:text="#{footer.address}">
+    云栖酒店 · 贵阳市观山湖区长岭北路 88 号 · 0851-8888 8888
+</footer>
+
+</body>
+</html>

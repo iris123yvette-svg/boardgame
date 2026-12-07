@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${#messages.msg('nav.booking')}, 'booking', ~{::main})}">
+<body>
+<main>
+
+    <div class="section-head">
+        <div>
+            <h2 th:text="#{booking.title}">预订订单</h2>
+            <p th:text="#{booking.sub}">订单状态：待支付 → 已支付 → 已入住 → 已完成；待支付与已支付可取消</p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="get" th:action="@{/booking/list}">
+        <label for="kw" th:text="#{common.keyword}">关键字</label>
+        <input id="kw" name="keyword" type="text" th:placeholder="#{booking.kwPh}" th:value="${keyword}">
+
+        <label for="st" th:text="#{common.status}">状态</label>
+        <select id="st" name="status">
+            <option value="" th:text="#{common.allStatus}">全部状态</option>
+            <option value="PENDING" th:selected="${status == 'PENDING'}" th:text="#{booking.st.PENDING}">待支付</option>
+            <option value="PAID" th:selected="${status == 'PAID'}" th:text="#{booking.st.PAID}">已支付</option>
+            <option value="CHECKED_IN" th:selected="${status == 'CHECKED_IN'}" th:text="#{booking.st.CHECKED_IN}">已入住</option>
+            <option value="COMPLETED" th:selected="${status == 'COMPLETED'}" th:text="#{booking.st.COMPLETED}">已完成</option>
+            <option value="CANCELLED" th:selected="${status == 'CANCELLED'}" th:text="#{booking.st.CANCELLED}">已取消</option>
+            <option value="EXPIRED" th:selected="${status == 'EXPIRED'}" th:text="#{booking.st.EXPIRED}">已过期</option>
+        </select>
+
+        <button class="btn-primary" type="submit" th:text="#{common.search}">查询</button>
+        <a class="btn-line" th:href="@{/booking/list}" th:text="#{common.reset}">重置</a>
+
+        <span class="spacer"></span>
+        <span class="text-muted" th:text="#{booking.result(${pageData.total})}">共 51 条订单</span>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th th:text="#{common.col.bookingNo}">订单号</th>
+                <th th:text="#{common.col.guest}">下单人</th>
+                <th th:text="#{common.col.room}">房间</th>
+                <th th:text="#{common.col.stay}">入住 / 离店</th>
+                <th th:text="#{common.col.nights}">晚数</th>
+                <th th:text="#{common.col.total}">总价</th>
+                <th th:text="#{common.status}">状态</th>
+                <th style="width:190px" th:text="#{common.col.actions}">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${pageData.list}">
+                <td>
+                    <div class="cell-strong" th:text="${b.bookingNo}">BK20261209001</div>
+                    <div class="cell-sub" th:text="${b.createTime}">2026-12-05 08:15:00</div>
+                </td>
+                <td>
+                    <div th:text="${b.userRealName}">张三</div>
+                </td>
+                <td>
+                    <div class="cell-strong" th:text="#{common.roomNo(${b.roomNo})}">201 房</div>
+                    <div class="cell-sub" th:text="${b.typeName}">标准双人间</div>
+                </td>
+                <td>
+                    <div th:text="${b.startDate}">2026-12-09</div>
+                    <div class="cell-sub" th:text="${b.endDate}">2026-12-10</div>
+                </td>
+                <td th:text="#{common.nights(${b.nights})}">1 晚</td>
+                <td class="money"
+                    th:text="'¥' + ${#numbers.formatDecimal(b.totalPrice, 0, 'COMMA', 0, 'POINT')}">¥298</td>
+                <td>
+                    <span class="pill" th:classappend="${@dict.bookingPill(b.status)}"
+                          th:text="${@dict.booking(b.status)}">待支付</span>
+                </td>
+                <td>
+                    <div class="row-actions">
+                        <form th:if="${b.status == 'PAID'}" method="post" th:action="@{/booking/check-in}"
+                              style="display:inline">
+                            <input type="hidden" name="id" th:value="${b.id}">
+                            <input type="hidden" name="_token" th:value="${csrfToken}">
+                            <button class="btn-mini ok" type="submit"
+                                    th:attr="data-confirm=#{booking.confirmCheckIn}"
+                                    onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                    th:text="#{booking.checkIn}">办理入住</button>
+                        </form>
+
+                        <form th:if="${b.status == 'CHECKED_IN'}" method="post" th:action="@{/booking/check-out}"
+                              style="display:inline">
+                            <input type="hidden" name="id" th:value="${b.id}">
+                            <input type="hidden" name="_token" th:value="${csrfToken}">
+                            <button class="btn-mini warn" type="submit"
+                                    th:attr="data-confirm=#{booking.confirmCheckOut}"
+                                    onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                    th:text="#{booking.checkOut}">办理退房</button>
+                        </form>
+
+                        <form th:if="${b.cancelable}" method="post" th:action="@{/booking/cancel}"
+                              style="display:inline">
+                            <input type="hidden" name="id" th:value="${b.id}">
+                            <input type="hidden" name="_token" th:value="${csrfToken}">
+                            <button class="btn-mini danger" type="submit"
+                                    th:attr="data-confirm=#{booking.confirmCancel}"
+                                    onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                    th:text="#{booking.cancel}">取消</button>
+                        </form>
+
+                        <span class="text-muted" th:if="${!b.cancelable and b.status != 'PAID' and b.status != 'CHECKED_IN'}"
+                              th:text="${@dict.booking(b.status)}">已完成</span>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(pageData.list)}">
+                <td colspan="8">
+                    <div class="empty" th:text="#{booking.empty}">没有符合条件的订单</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- 公共分页组件 -->
+        <div th:replace="~{fragments/pagination :: bar(${pageData}, '/booking/list', ${query})}"></div>
+    </div>
+</main>
+</body>
+</html>

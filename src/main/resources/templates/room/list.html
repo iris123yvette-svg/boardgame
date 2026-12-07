@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${#messages.msg('nav.room')}, 'room', ~{::main})}">
+<body>
+<main>
+
+    <div class="section-head">
+        <div>
+            <h2 th:text="#{room.title}">房间管理</h2>
+            <p th:text="#{room.sub}">维护房间号、楼层、所属房型与状态，支持筛选与分页</p>
+        </div>
+        <button class="btn-primary" onclick="openAdd()" th:text="#{room.add}">＋ 新增房间</button>
+    </div>
+
+    <!-- 筛选：房号 / 房型 / 房态 -->
+    <form class="filter-bar" method="get" th:action="@{/room/list}">
+        <label for="kw" th:text="#{common.col.roomNo}">房间号</label>
+        <input id="kw" name="keyword" type="text" th:placeholder="#{room.kwPh}" th:value="${keyword}">
+
+        <label for="tid" th:text="#{common.col.type}">房型</label>
+        <select id="tid" name="typeId">
+            <option value="" th:text="#{common.allTypes}">全部房型</option>
+            <option th:each="t : ${types}" th:value="${t.id}" th:text="${t.name}"
+                    th:selected="${typeId != null and typeId == t.id}">房型</option>
+        </select>
+
+        <label for="st" th:text="#{common.col.roomStatus}">房态</label>
+        <select id="st" name="status">
+            <option value="" th:text="#{common.allStatus}">全部状态</option>
+            <option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}" th:text="#{room.status.AVAILABLE}">可预订</option>
+            <option value="BOOKED" th:selected="${status == 'BOOKED'}" th:text="#{room.status.BOOKED}">已预订</option>
+            <option value="MAINTENANCE" th:selected="${status == 'MAINTENANCE'}" th:text="#{room.status.MAINTENANCE}">维修中</option>
+        </select>
+
+        <button class="btn-primary" type="submit" th:text="#{common.search}">查询</button>
+        <a class="btn-line" th:href="@{/room/list}" th:text="#{common.reset}">重置</a>
+
+        <span class="spacer"></span>
+        <span class="text-muted" th:text="#{common.result(${pageData.total})}">当前 30 条结果</span>
+    </form>
+
+    <!-- 列表 -->
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th style="width:110px" th:text="#{common.col.roomNo}">房间号</th>
+                <th style="width:90px" th:text="#{common.col.floor}">楼层</th>
+                <th th:text="#{common.col.type}">房型</th>
+                <th style="width:120px" th:text="#{common.col.price}">单价</th>
+                <th style="width:110px" th:text="#{common.col.roomStatus}">房态</th>
+                <th style="width:150px" th:text="#{common.col.actions}">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${pageData.list}">
+                <td class="cell-strong" th:text="${r.roomNo}">201</td>
+                <td th:text="#{common.floorUnit(${r.floor})}">2 层</td>
+                <td>
+                    <div th:text="${r.typeName}">标准双人间</div>
+                </td>
+                <td class="money"
+                    th:text="'¥' + ${#numbers.formatDecimal(r.price, 0, 'COMMA', 0, 'POINT')}">¥298</td>
+                <td>
+                    <span class="pill" th:classappend="${@dict.roomPill(r.status)}"
+                          th:text="${@dict.room(r.status)}">可预订</span>
+                </td>
+                <td>
+                    <button class="btn-mini" type="button"
+                            th:attr="data-id=${r.id},data-no=${r.roomNo},data-floor=${r.floor},data-type=${r.typeId},data-status=${r.status}"
+                            onclick="editRoom(this)" th:text="#{common.edit}">编辑</button>
+                    <form method="post" th:action="@{/room/delete}" style="display:inline">
+                        <input type="hidden" name="id" th:value="${r.id}">
+                        <input type="hidden" name="_token" th:value="${csrfToken}">
+                        <button class="btn-mini danger" type="submit"
+                                th:attr="data-confirm=#{room.confirmDelete}"
+                                onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                th:text="#{common.delete}">删除</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(pageData.list)}">
+                <td colspan="6">
+                    <div class="empty" th:text="#{room.empty}">没有符合条件的房间</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- 公共分页组件：显示总条数与总页数 -->
+        <div th:replace="~{fragments/pagination :: bar(${pageData}, '/room/list', ${query})}"></div>
+    </div>
+
+    <!-- 新增 / 修改共用模态框（修改时 data-* 回显） -->
+    <div class="modal-mask" id="roomModal">
+        <div class="modal-box">
+            <form method="post" th:action="@{/room/save}" id="roomForm">
+                <div class="modal-head">
+                    <h3 id="roomModalTitle" th:text="#{room.addTitle}">新增房间</h3>
+                    <button class="close" type="button" onclick="closeModal('roomModal')">×</button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" id="roomId" name="id">
+                    <input type="hidden" name="_token" th:value="${csrfToken}">
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="roomNo"><span th:text="#{common.col.roomNo}">房间号</span><em>*</em></label>
+                            <input id="roomNo" name="roomNo" type="text" required maxlength="3"
+                                   pattern="\d{3}" th:placeholder="#{room.noPh}">
+                        </div>
+                        <div class="field">
+                            <label for="floor"><span th:text="#{common.col.floor}">楼层</span><em>*</em></label>
+                            <input id="floor" name="floor" type="number" required min="2" max="5"
+                                   th:placeholder="#{room.floorPh}">
+                        </div>
+                        <div class="field">
+                            <label for="typeId"><span th:text="#{common.col.type}">房型</span><em>*</em></label>
+                            <select id="typeId" name="typeId" required>
+                                <option value="" th:text="#{room.chooseType}">请选择房型</option>
+                                <option th:each="t : ${types}" th:value="${t.id}"
+                                        th:text="${t.name} + ' · ¥' + ${#numbers.formatDecimal(t.price, 0, 'COMMA', 0, 'POINT')}">房型</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="status"><span th:text="#{common.col.roomStatus}">房间状态</span><em>*</em></label>
+                            <select id="status" name="status" required>
+                                <option value="AVAILABLE" th:text="#{room.opt.AVAILABLE}">可预订 AVAILABLE</option>
+                                <option value="BOOKED" th:text="#{room.opt.BOOKED}">已预订 BOOKED</option>
+                                <option value="MAINTENANCE" th:text="#{room.opt.MAINTENANCE}">维修中 MAINTENANCE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="hint" style="margin-top:12px" th:text="#{room.hint}">
+                        房间号唯一；楼层 2—5；房态取值与契约一致。
+                    </div>
+                </div>
+
+                <div class="modal-foot">
+                    <button class="btn-line" type="button" onclick="closeModal('roomModal')" th:text="#{common.cancel}">取消</button>
+                    <button class="btn-primary" type="submit" th:text="#{common.save}">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<script th:inline="javascript">
+    /* 标题与提示语同样走国际化，切语言后弹窗文案一起变 */
+    var T_ADD = /*[[#{room.addTitle}]]*/ '新增房间';
+    var T_EDIT = /*[[#{room.editTitle}]]*/ '修改房间';
+
+    function openAdd() {
+        document.getElementById('roomForm').reset();
+        document.getElementById('roomId').value = '';
+        document.getElementById('roomModalTitle').textContent = T_ADD;
+        openModal('roomModal');
+    }
+
+    /* 表单回显：新增与修改共用一个模态框，靠 data-* 回填 */
+    function editRoom(btn) {
+        document.getElementById('roomModalTitle').textContent = T_EDIT + ' ' + btn.dataset.no;
+        document.getElementById('roomId').value = btn.dataset.id;
+        document.getElementById('roomNo').value = btn.dataset.no;
+        document.getElementById('floor').value = btn.dataset.floor;
+        document.getElementById('typeId').value = btn.dataset.type;
+        document.getElementById('status').value = btn.dataset.status;
+        openModal('roomModal');
+    }
+</script>
+</main>
+</body>
+</html>

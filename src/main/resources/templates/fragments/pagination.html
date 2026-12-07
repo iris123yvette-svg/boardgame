@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+
+<!--
+  公共分页组件（分工三 · M3）
+  用法：<div th:replace="~{fragments/pagination :: bar(${pageData}, '/room/list', ${query})}"></div>
+  - pr     : 视图层 PageView 对象，字段 list / total / pageNum / pageSize / pages / hasPrev / hasNext / pageNumbers
+  - base   : 当前页面地址，如 /room/list
+  - query  : 已编码的查询条件串，如 status=PAID&keyword=BK（可为空串）
+  行为：显示总条数与总页数；首页/上一页/下一页/末页齐全；
+        处于首页或末页时按钮渲染成 span（不可点），不会发出 pageNum=0 或 pageNum=总页数+1 的请求；
+        翻页自动带上全部筛选条件。
+-->
+<body>
+
+<div class="pager" th:fragment="bar(pr, base, query)">
+
+    <div class="pager-info">
+        <span th:text="#{pager.total(${pr.total})}">共 0 条记录</span>
+        <span class="dot">·</span>
+        <span th:text="#{pager.page(${pr.pageNum}, ${pr.pages})}">第 1 / 1 页</span>
+        <span class="dot">·</span>
+        <span th:text="#{pager.size(${pr.pageSize})}">每页 5 条</span>
+    </div>
+
+    <div class="pager-list">
+
+        <!-- 首页 -->
+        <a class="pager-btn" th:if="${pr.hasPrev}"
+           th:href="${base + '?pageNum=1&pageSize=' + pr.pageSize + (query != null and query != '' ? '&' + query : '')}"
+           th:text="#{pager.first}">首页</a>
+        <span class="pager-btn disabled" th:unless="${pr.hasPrev}" th:text="#{pager.first}">首页</span>
+
+        <!-- 上一页 -->
+        <a class="pager-btn" th:if="${pr.hasPrev}"
+           th:href="${base + '?pageNum=' + (pr.pageNum - 1) + '&pageSize=' + pr.pageSize + (query != null and query != '' ? '&' + query : '')}"
+           th:text="#{pager.prev}">上一页</a>
+        <span class="pager-btn disabled" th:unless="${pr.hasPrev}" th:text="#{pager.prev}">上一页</span>
+
+        <!-- 页码窗口 -->
+        <a class="pager-btn"
+           th:each="n : ${pr.pageNumbers}"
+           th:classappend="${n == pr.pageNum} ? 'active'"
+           th:text="${n}"
+           th:href="${base + '?pageNum=' + n + '&pageSize=' + pr.pageSize + (query != null and query != '' ? '&' + query : '')}">1</a>
+
+        <!-- 下一页 -->
+        <a class="pager-btn" th:if="${pr.hasNext}"
+           th:href="${base + '?pageNum=' + (pr.pageNum + 1) + '&pageSize=' + pr.pageSize + (query != null and query != '' ? '&' + query : '')}"
+           th:text="#{pager.next}">下一页</a>
+        <span class="pager-btn disabled" th:unless="${pr.hasNext}" th:text="#{pager.next}">下一页</span>
+
+        <!-- 末页 -->
+        <a class="pager-btn" th:if="${pr.hasNext}"
+           th:href="${base + '?pageNum=' + pr.pages + '&pageSize=' + pr.pageSize + (query != null and query != '' ? '&' + query : '')}"
+           th:text="#{pager.last}">末页</a>
+        <span class="pager-btn disabled" th:unless="${pr.hasNext}" th:text="#{pager.last}">末页</span>
+
+    </div>
+</div>
+
+</body>
+</html>

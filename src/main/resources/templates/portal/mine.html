@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>我的预订 · 云栖酒店</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="portal">
+
+<div th:replace="~{fragments/portal-header :: header('mine')}"></div>
+
+<div class="mine-wrap">
+
+    <div class="flash" th:if="${msg}" th:text="${msg}"></div>
+    <div class="flash err" th:if="${errMsg}" th:text="${errMsg}"></div>
+
+    <div class="mine-layout">
+
+        <!-- 左：个人信息 -->
+        <aside class="mine-side">
+            <div class="mine-side-title" th:text="#{pmine.profile}">个人信息</div>
+            <div class="mine-avatar" th:text="${session.guestInitial != null ? session.guestInitial : '客'}">张</div>
+
+            <div class="mine-field"><label th:text="#{pmine.name}">姓名</label><span th:text="${user.realName}">张三</span></div>
+            <div class="mine-field"><label th:text="#{pmine.account}">账号</label><span th:text="${user.username}">member01</span></div>
+            <div class="mine-field"><label th:text="#{common.col.phone}">手机号</label>
+                <span th:text="${@dict.phone(user.phone)}">138****0004</span>
+            </div>
+            <div class="mine-field"><label th:text="#{common.col.role}">会员角色</label>
+                <span th:text="${@dict.role(user.role)}">会员</span>
+            </div>
+            <div class="mine-field"><label th:text="#{pmine.status}">账号状态</label>
+                <span th:text="${user.status == 1 ? #messages.msg('member.enabled') : #messages.msg('member.disabled')}">正常</span>
+            </div>
+            <div class="mine-field"><label th:text="#{pmine.paidTotal}">累计支付</label>
+                <span th:text="'¥' + ${#numbers.formatDecimal(paidTotal, 0, 'COMMA', 0, 'POINT')}">¥0</span>
+            </div>
+
+            <a class="btn-line mine-logout" th:href="@{/portal/logout}" th:text="#{pmine.logout}">退出登录</a>
+            <div class="mine-note" th:text="#{pmine.note}">
+                订单状态流转：待支付 → 已支付 → 已入住 → 已完成。
+            </div>
+        </aside>
+
+        <!-- 右：订单 tabs + 表格 -->
+        <section class="mine-main">
+            <div class="mine-tabs">
+                <a class="mine-tab" th:classappend="${tab != 'history'} ? 'on'"
+                   th:href="@{/portal/mine(tab='active')}">
+                    <span th:text="#{pmine.tabActive}">进行中</span> <em th:text="${activeCount}">0</em>
+                </a>
+                <a class="mine-tab" th:classappend="${tab == 'history'} ? 'on'"
+                   th:href="@{/portal/mine(tab='history')}">
+                    <span th:text="#{pmine.tabHistory}">历史订单</span> <em th:text="${historyCount}">0</em>
+                </a>
+            </div>
+
+            <div class="mine-pane">
+                <div class="mine-pane-head">
+                    <h3 th:text="${tab == 'history' ? #messages.msg('pmine.tabHistory') : #messages.msg('pmine.ongoing')}">进行中的订单</h3>
+                    <span class="text-muted" th:text="#{pmine.total(${pageData.total})}">共 0 条</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th th:text="#{common.col.bookingNo}">订单号</th>
+                            <th th:text="#{common.col.room}">房间</th>
+                            <th th:text="#{common.col.stay}">入住 / 离店</th>
+                            <th th:text="#{common.col.nights}">晚数</th>
+                            <th th:text="#{common.col.total}">总价</th>
+                            <th th:text="#{common.status}">状态</th>
+                            <th th:text="#{common.col.actions}">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${pageData.list}">
+                            <td>
+                                <div class="cell-strong" th:text="${b.bookingNo}">BK20261209001</div>
+                                <div class="cell-sub" th:text="${b.createTime}">2026-12-05 08:15:00</div>
+                            </td>
+                            <td>
+                                <div class="cell-strong" th:text="#{common.roomNo(${b.roomNo})}">201 房</div>
+                                <div class="cell-sub" th:text="${b.typeName}">标准双人间</div>
+                            </td>
+                            <td>
+                                <div th:text="${b.startDate} + ' — '">2026-12-09</div>
+                                <div class="cell-sub" th:text="${b.endDate}">2026-12-10</div>
+                            </td>
+                            <td th:text="#{common.nights(${b.nights})}">1 晚</td>
+                            <td class="money"
+                                th:text="'¥' + ${#numbers.formatDecimal(b.totalPrice, 0, 'COMMA', 0, 'POINT')}">¥298</td>
+                            <td>
+                                <span class="pill" th:classappend="${@dict.bookingPill(b.status)}"
+                                      th:text="${@dict.booking(b.status)}">待支付</span>
+                            </td>
+                            <td>
+                                <div class="row-actions">
+                                    <button type="button" class="btn-mini ok" th:if="${b.payable}"
+                                            th:attr="data-id=${b.id},data-no=${b.bookingNo},data-amount=${b.totalPrice}"
+                                            onclick="openPay(this)">支付</button>
+
+                                    <form th:if="${b.cancelable}" method="post" th:action="@{/portal/cancel}"
+                                          style="display:inline">
+                                        <input type="hidden" name="bookingId" th:value="${b.id}">
+                                        <input type="hidden" name="_token" th:value="${csrfToken}">
+                                        <button type="submit" class="btn-mini danger"
+                                                th:attr="data-confirm=#{booking.confirmCancel}"
+                                                onclick="return confirmSubmit(this.form, this.dataset.confirm)"
+                                                th:text="#{booking.cancel}">取消</button>
+                                    </form>
+
+                                    <span class="text-muted" th:if="${!b.payable and !b.cancelable}">—</span>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="empty" th:if="${#lists.isEmpty(pageData.list)}">
+                        <span th:text="#{pmine.empty}">暂无订单</span> <a th:href="@{/portal/rooms}" style="color:#2563eb" th:text="#{nav.rooms}">房间预订</a>
+                    </div>
+
+                    <div th:replace="~{fragments/pagination :: bar(${pageData}, '/portal/mine', ${query})}"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- 支付弹窗（二次确认） -->
+<div class="modal-mask" id="payModal">
+    <div class="modal-box narrow">
+        <div class="modal-head">
+            <h3 th:text="#{pmine.payTitle}">确认支付</h3>
+            <button type="button" class="close" onclick="closeModal('payModal')">×</button>
+        </div>
+        <form method="post" th:action="@{/portal/pay}" id="payForm">
+            <div class="modal-body">
+                <input type="hidden" name="bookingId" id="payBookingId">
+                <input type="hidden" name="_token" th:value="${csrfToken}">
+                <div class="summary-box" style="margin-top:0">
+                    <span th:text="#{common.col.bookingNo}">订单号</span>：<b id="payBookingNo">—</b><br>
+                    <span th:text="#{pmine.amount}">应付金额</span>：<b class="price" id="payAmount">¥0</b>
+                </div>
+                <div class="field" style="margin-top:14px">
+                    <label th:text="#{common.col.payMethod}">支付方式</label>
+                    <label class="pay-option"><input type="radio" name="payMethod" value="ALIPAY" checked> <span th:text="#{common.method.ALIPAY}">支付宝</span></label>
+                    <label class="pay-option"><input type="radio" name="payMethod" value="WECHAT"> <span th:text="#{common.method.WECHAT}">微信支付</span></label>
+                    <label class="pay-option"><input type="radio" name="payMethod" value="CARD"> <span th:text="#{common.method.CARD}">银行卡</span></label>
+                </div>
+                <div class="login-tip" style="text-align:left" th:text="#{pmine.payTip}">
+                    演示环境不接入真实支付。
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn-line" onclick="closeModal('payModal')" th:text="#{common.cancel}">取消</button>
+                <button type="submit" class="btn-primary" th:text="#{pmine.payTitle}">确认支付</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 通用二次确认弹窗（取消订单走这里，不再用原生 confirm） -->
+<div th:replace="~{fragments/confirm :: dialog}"></div>
+
+<footer class="p-footer">
+    云栖酒店 · 贵阳市观山湖区长岭北路 88 号 · 0851-8888 8888
+</footer>
+
+<script th:src="@{/js/admin.js}"></script>
+<script>
+    function openPay(btn) {
+        document.getElementById('payBookingId').value = btn.getAttribute('data-id');
+        document.getElementById('payBookingNo').textContent = btn.getAttribute('data-no');
+        document.getElementById('payAmount').textContent = '¥' + Number(btn.getAttribute('data-amount')).toFixed(0);
+        openModal('payModal');
+    }
+</script>
+</body>
+</html>

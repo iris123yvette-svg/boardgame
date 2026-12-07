@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{app.name} + ' · ' + #{pindex.title}">云栖酒店 · 在线预订</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="portal">
+
+<!-- 用户端头部 -->
+<header class="p-header">
+    <div class="p-header-inner">
+        <a class="p-brand" th:href="@{/portal}">
+            <span class="mark" th:text="#{app.mark}">云</span>
+            <span th:text="#{app.brand}">云栖酒店</span>
+        </a>
+
+        <nav class="p-nav">
+            <a class="on" th:href="@{/portal}" th:text="#{pnav.home}">首页</a>
+            <a th:href="@{/portal/rooms}" th:text="#{pnav.rooms}">房间预订</a>
+            <a href="#rooms" th:text="#{pnav.types}">房型</a>
+            <a href="#service" th:text="#{pnav.service}">服务</a>
+            <a th:if="${session.guestId != null}" th:href="@{/portal/mine}" th:text="#{pnav.mine}">我的预订</a>
+        </nav>
+
+        <div class="p-actions" th:if="${session.guestId == null}">
+            <a class="btn-ghost" th:href="@{/login(tab='user')}" th:text="#{pnav.login}">登录</a>
+            <a class="btn-ghost" th:href="@{/portal/register}" th:text="#{pnav.register}">注册</a>
+            <a class="btn-primary" th:href="@{/portal/rooms}" th:text="#{pnav.bookNow}">立即预订</a>
+        </div>
+
+        <div class="p-actions" th:if="${session.guestId != null}">
+            <a class="p-user" th:href="@{/portal/mine}">
+                <span class="p-avatar" th:text="${session.guestInitial != null ? session.guestInitial : #messages.msg('pindex.avatar')}">张</span>
+                <b th:text="${session.guestName}">张三</b>
+            </a>
+            <a class="btn-primary" th:href="@{/portal/rooms}" th:text="#{pnav.bookNow}">立即预订</a>
+            <a class="btn-ghost" th:href="@{/portal/logout}" th:text="#{pnav.logout}">退出</a>
+        </div>
+    </div>
+</header>
+
+<!-- Hero（背景图使用项目内 static/images/hero-bg.jpg） -->
+<section class="hero hero-photo">
+    <div class="hero-inner">
+        <span class="tag" th:text="#{pindex.tag}">贵阳 · 观山湖区 · 距高铁站 12 分钟</span>
+        <h1 th:text="#{pindex.hero}">住进城市里的安静角落</h1>
+        <p th:text="#{pindex.lead}">5 种房型、30 间客房，从经济单人间到商务套房，含双早与免费停车。在线选房下单，到店凭手机号即可办理入住。</p>
+
+        <div class="hero-stats">
+            <div>
+                <strong th:text="#{pindex.roomsCount(${roomCount})}">30 间</strong>
+                <span th:text="#{pindex.stat.rooms}">在册客房</span>
+            </div>
+            <div>
+                <strong th:text="#{pindex.roomsCount(${availableCount})}">23 间</strong>
+                <span th:text="#{pindex.stat.available}">当前可预订</span>
+            </div>
+            <div>
+                <strong th:text="${typeCount}">5</strong>
+                <span th:text="#{pindex.stat.types}">房型可选</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 搜索卡片：跳到房间列表并带上筛选条件 -->
+<form class="search-card" method="get" th:action="@{/portal/rooms}">
+    <div class="field">
+        <label for="qType" th:text="#{pindex.filter.type}">房型</label>
+        <select id="qType" name="roomType">
+            <option value="" th:text="#{pindex.filter.anyType}">不限房型</option>
+            <option th:each="t : ${types}" th:value="${t.id}"
+                    th:text="${t.name} + ' · ¥' + ${#numbers.formatDecimal(t.price, 0, 'COMMA', 0, 'POINT')}">房型</option>
+        </select>
+    </div>
+    <div class="field">
+        <label for="qMin" th:text="#{pindex.filter.minPrice}">最低价（元/晚）</label>
+        <input id="qMin" type="number" name="minPrice" min="0" step="10" th:placeholder="#{pindex.filter.unlimited}" placeholder="不限">
+    </div>
+    <div class="field">
+        <label for="qMax" th:text="#{pindex.filter.maxPrice}">最高价（元/晚）</label>
+        <input id="qMax" type="number" name="maxPrice" min="0" step="10" th:placeholder="#{pindex.filter.unlimited}" placeholder="不限">
+    </div>
+    <button class="btn-primary" type="submit" style="height:40px" th:text="#{pindex.search}">查询房间</button>
+</form>
+
+<!-- 房型列表 -->
+<main class="p-main" id="rooms">
+    <div class="p-section-title">
+        <div>
+            <h2 th:text="#{pindex.types}">选择你的房型</h2>
+            <p th:text="#{pindex.typesHint}">价格含双早，点击房型可查看该房型下的具体房间并预订</p>
+        </div>
+        <a class="btn-line" th:href="@{/portal/rooms}" th:text="#{pindex.viewAll}">查看全部房间</a>
+    </div>
+
+    <div class="type-grid">
+        <div class="type-card" th:each="t : ${types}">
+            <div class="type-thumb" th:style="'background-image:url(' + ${t.image} + ')'">
+                <span class="badge-left" th:text="${t.bedType}">双床</span>
+                <span class="thumb-name" th:text="${t.name}">标准双人间</span>
+            </div>
+
+            <div class="type-body">
+                <h3 th:text="${t.name}">标准双人间</h3>
+                <div class="type-meta">
+                    <span th:text="${t.bedType}">双床</span>
+                    <span th:text="#{pindex.availCount(${t.availableCount})}">8 间可订</span>
+                </div>
+                <div class="text-muted" style="font-size:12.5px;line-height:1.7"
+                     th:text="${t.description}">25㎡，两张1.2米单人床</div>
+
+                <div class="type-foot">
+                    <div>
+                        <span class="price" th:text="'¥' + ${#numbers.formatDecimal(t.price, 0, 'COMMA', 0, 'POINT')}">¥298</span>
+                        <small th:text="#{prooms.perNight}">/晚</small>
+                    </div>
+                    <div th:with="free=${t.availableCount == null ? 0 : t.availableCount}">
+                        <div class="cell-sub" style="text-align:right;margin-bottom:6px"
+                             th:text="${free > 0 ? #messages.msg('pindex.left', free) : #messages.msg('pindex.full')}"
+                             th:classappend="${free == 0 ? 'text-danger' : 'text-success'}">仅剩</div>
+                        <a class="btn-primary" style="padding:8px 14px"
+                           th:href="@{/portal/rooms(roomType=${t.id})}" th:text="#{pindex.viewRooms}">查看房间</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 服务特色 -->
+    <div class="feature-row" id="service">
+        <div class="feature">
+            <b th:text="#{pindex.f1.title}">24 小时前台</b>
+            <span th:text="#{pindex.f1.desc}">到店即办，支持身份证核验，入住不超过 3 分钟。</span>
+        </div>
+        <div class="feature">
+            <b th:text="#{pindex.f2.title}">含双早</b>
+            <span th:text="#{pindex.f2.desc}">7:00–10:00 自助早餐，本地风味与西式简餐每日轮换。</span>
+        </div>
+        <div class="feature">
+            <b th:text="#{pindex.f3.title}">免费停车</b>
+            <span th:text="#{pindex.f3.desc}">地下车库 40 个车位，住客登记后免费停放。</span>
+        </div>
+        <div class="feature">
+            <b th:text="#{pindex.f4.title}">灵活退改</b>
+            <span th:text="#{pindex.f4.desc}">待支付与已支付订单均可在「我的预订」中取消。</span>
+        </div>
+    </div>
+</main>
+
+<footer class="p-footer">
+    <span th:text="#{footer.address}">云栖酒店 · 贵阳市观山湖区长岭北路 88 号 · 0851-8888 8888</span><br>
+    <span th:text="#{footer.demo}">本站为课程项目演示页面，数据来自项目自带的 hotel_db 演示库</span>
+</footer>
+
+</body>
+</html>

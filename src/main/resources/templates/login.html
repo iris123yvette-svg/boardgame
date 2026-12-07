@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{login.pageTitle} + ' · ' + #{app.name}">登录 · 云栖酒店管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+
+<div class="login-page">
+
+    <!-- 左侧品牌区 -->
+    <section class="login-visual">
+        <div>
+            <div class="p-brand" style="color:#0f172a">
+                <div class="mark" th:text="#{app.mark}">云</div>
+                <span th:text="#{login.brand}">云栖酒店 · 预订管理系统</span>
+            </div>
+
+            <h2 style="margin-top:54px" th:text="#{login.slogan}">一间房、一张单、一条收益曲线</h2>
+            <p th:text="#{login.intro}">用户在线选房下单，前台办理入住退房，经理看收益与房态。页面数据全部来自 hotel_db 的用户、房型、房间、订单、支付五张表，与接口层读取的是同一份数据。</p>
+        </div>
+
+        <div class="kpis">
+            <div><strong th:text="${statUsers}">12</strong><span th:text="#{login.kpi.users}">注册账号</span></div>
+            <div><strong th:text="${statRooms}">30</strong><span th:text="#{login.kpi.rooms}">在册客房</span></div>
+            <div><strong th:text="${statBookings}">51</strong><span th:text="#{login.kpi.bookings}">预订订单</span></div>
+        </div>
+    </section>
+
+    <!-- 右侧登录 -->
+    <section class="login-panel">
+        <div class="login-box">
+
+            <div class="login-tabs three">
+                <button type="button" id="tabUser"
+                        th:classappend="${tab == 'user' ? 'on' : ''}" onclick="switchTab('user')" th:text="#{login.tab.user}">用户登录</button>
+                <button type="button" id="tabStaff"
+                        th:classappend="${tab == 'staff' ? 'on' : ''}" onclick="switchTab('staff')" th:text="#{login.tab.staff}">前台登录</button>
+                <button type="button" id="tabManager"
+                        th:classappend="${tab == 'manager' ? 'on' : ''}" onclick="switchTab('manager')" th:text="#{login.tab.manager}">经理登录</button>
+            </div>
+
+            <div class="login-err" th:if="${err}" th:text="${err}">账号或密码不正确</div>
+
+            <!-- 用户：会员 / 游客 -->
+            <div id="paneUser" th:style="${tab == 'user' ? '' : 'display:none'}">
+                <h1 th:text="#{login.tab.user}">用户登录</h1>
+                <p class="sub" th:text="#{login.user.sub}">登录后在线预订房间、支付订单、查看自己的入住记录</p>
+
+                <form method="post" th:action="@{/login}">
+                    <input type="hidden" name="tab" value="user">
+                    <input type="hidden" name="_token" th:value="${csrfToken}">
+                    <div class="field">
+                        <label for="uUsername" th:text="#{login.account}">账号</label>
+                        <input id="uUsername" name="username" type="text" th:placeholder="#{login.user.phAccount}" placeholder="请输入账号"
+                               autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="uPassword" th:text="#{login.password}">密码</label>
+                        <input id="uPassword" name="password" type="password" th:placeholder="#{login.phPassword}" placeholder="请输入密码"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn-primary" type="submit" th:text="#{login.user.btn}">登录用户中心</button>
+
+                    <div class="login-reg">
+                        <span th:text="#{login.user.noAccount}">还没有账号？</span><a th:href="@{/portal/register}" th:text="#{login.user.register}">立即注册</a>
+                    </div>
+                </form>
+
+                <div class="login-hint" th:text="#{login.user.hint}">
+                    会员账号形如 member01、member02，密码为初始化脚本统一设置的口令（见项目 README）。
+                </div>
+            </div>
+
+            <!-- 前台 -->
+            <div id="paneStaff" th:style="${tab == 'staff' ? '' : 'display:none'}">
+                <h1 th:text="#{login.tab.staff}">前台登录</h1>
+                <p class="sub" th:text="#{login.staff.sub}">办理入住退房、查看房态看板与全部订单</p>
+
+                <form method="post" th:action="@{/login}">
+                    <input type="hidden" name="tab" value="staff">
+                    <input type="hidden" name="_token" th:value="${csrfToken}">
+                    <div class="field">
+                        <label for="sUsername" th:text="#{login.account}">账号</label>
+                        <input id="sUsername" name="username" type="text" th:placeholder="#{login.staff.phAccount}" placeholder="请输入前台账号"
+                               autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="sPassword" th:text="#{login.password}">密码</label>
+                        <input id="sPassword" name="password" type="password" th:placeholder="#{login.phPassword}" placeholder="请输入密码"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn-primary" type="submit" th:text="#{login.staff.btn}">进入前台工作台</button>
+                </form>
+
+                <div class="login-hint" th:text="#{login.staff.hint}">
+                    前台账号由管理员在初始化脚本中创建，例如 reception01、reception02。
+                </div>
+            </div>
+
+            <!-- 经理 -->
+            <div id="paneManager" th:style="${tab == 'manager' ? '' : 'display:none'}">
+                <h1 th:text="#{login.tab.manager}">经理登录</h1>
+                <p class="sub" th:text="#{login.manager.sub}">查看收益可视化面板、房态与房间管理、数据报表</p>
+
+                <form method="post" th:action="@{/login}">
+                    <input type="hidden" name="tab" value="manager">
+                    <input type="hidden" name="_token" th:value="${csrfToken}">
+                    <div class="field">
+                        <label for="mUsername" th:text="#{login.account}">账号</label>
+                        <input id="mUsername" name="username" type="text" th:placeholder="#{login.manager.phAccount}" placeholder="请输入管理员账号"
+                               autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="mPassword" th:text="#{login.password}">密码</label>
+                        <input id="mPassword" name="password" type="password" th:placeholder="#{login.phPassword}" placeholder="请输入密码"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn-primary" type="submit" th:text="#{login.manager.btn}">进入收益面板</button>
+                </form>
+
+                <div class="login-hint" th:text="#{login.manager.hint}">
+                    管理账号形如 admin，可进入经营数据、收益报表与房间管理。
+                </div>
+            </div>
+
+            <div class="login-tip">
+                <a th:href="@{/portal}" style="color:#2563eb" th:text="#{login.guestLink}">不登录，先看看用户端首页 →</a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    function switchTab(which) {
+        var panes = { user: 'paneUser', staff: 'paneStaff', manager: 'paneManager' };
+        var tabs = { user: 'tabUser', staff: 'tabStaff', manager: 'tabManager' };
+        for (var k in panes) {
+            document.getElementById(panes[k]).style.display = (k === which ? '' : 'none');
+            document.getElementById(tabs[k]).classList.toggle('on', k === which);
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  视图层只读查询（分工三 · M3）
+  说明：只做 SELECT，不改②号的 Mapper 与④号的 Service；所有参数均为 #{} 占位符，无字符串拼接。
+-->
+<mapper namespace="org.example.sbdemoc.mapper.ViewQueryMapper">
+
+    <!-- 订单行公共列：联查房间、房型、用户，晚数用 DATEDIFF 算，时间格式化成字符串便于直接展示 -->
+    <sql id="bookingColumns">
+        b.id,
+        b.booking_no,
+        b.user_id,
+        u.real_name                      AS user_real_name,
+        b.room_id,
+        r.room_no,
+        t.name                           AS type_name,
+        DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
+        DATE_FORMAT(b.end_date, '%Y-%m-%d')   AS end_date,
+        DATEDIFF(b.end_date, b.start_date)    AS nights,
+        b.total_price,
+        b.status,
+        DATE_FORMAT(b.create_time, '%Y-%m-%d %H:%i') AS create_time
+    </sql>
+
+    <sql id="bookingFrom">
+        FROM booking b
+        INNER JOIN room r      ON b.room_id = r.id
+        INNER JOIN room_type t ON r.type_id = t.id
+        LEFT  JOIN sys_user u  ON b.user_id = u.id
+    </sql>
+
+    <select id="selectBookingPage" resultType="org.example.sbdemoc.view.model.BookingRow">
+        SELECT <include refid="bookingColumns"/>
+        <include refid="bookingFrom"/>
+        <where>
+            <if test="userId != null">
+                AND b.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                AND b.status = #{status}
+            </if>
+            <if test="statusIn != null and statusIn.size() > 0">
+                AND b.status IN
+                <foreach collection="statusIn" item="s" open="(" separator="," close=")">
+                    #{s}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (b.booking_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR r.room_no  LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY b.create_time DESC, b.id DESC
+    </select>
+
+    <select id="selectBookingRowsByStatus" resultType="org.example.sbdemoc.view.model.BookingRow">
+        SELECT <include refid="bookingColumns"/>
+        <include refid="bookingFrom"/>
+        WHERE b.status = #{status}
+        ORDER BY b.start_date ASC, b.id ASC
+    </select>
+
+    <select id="selectRecentBookings" resultType="org.example.sbdemoc.view.model.BookingRow">
+        SELECT <include refid="bookingColumns"/>
+        <include refid="bookingFrom"/>
+        ORDER BY b.create_time DESC, b.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectAllBookingRows" resultType="org.example.sbdemoc.view.model.BookingRow">
+        SELECT <include refid="bookingColumns"/>
+        <include refid="bookingFrom"/>
+        ORDER BY b.id ASC
+    </select>
+
+    <!-- ========== 房间 ========== -->
+
+    <sql id="roomColumns">
+        r.id,
+        r.room_no,
+        r.type_id,
+        t.name        AS type_name,
+        t.price,
+        r.floor,
+        r.status,
+        t.image,
+        t.bed_type,
+        t.description
+    </sql>
+
+    <select id="selectRoomPage" resultType="org.example.sbdemoc.view.model.RoomRow">
+        SELECT <include refid="roomColumns"/>
+        FROM room r
+        INNER JOIN room_type t ON r.type_id = t.id
+        <where>
+            <if test="roomType != null">
+                AND r.type_id = #{roomType}
+            </if>
+            <if test="minPrice != null">
+                AND t.price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null">
+                AND t.price &lt;= #{maxPrice}
+            </if>
+            <if test="status != null and status != ''">
+                AND r.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND r.room_no LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY r.room_no ASC
+    </select>
+
+    <select id="selectRoomRow" resultType="org.example.sbdemoc.view.model.RoomRow">
+        SELECT <include refid="roomColumns"/>
+        FROM room r
+        INNER JOIN room_type t ON r.type_id = t.id
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="selectRoomsByType" resultType="org.example.sbdemoc.view.model.RoomRow">
+        SELECT <include refid="roomColumns"/>
+        FROM room r
+        INNER JOIN room_type t ON r.type_id = t.id
+        WHERE r.type_id = #{typeId}
+        <if test="excludeId != null">
+            AND r.id &lt;&gt; #{excludeId}
+        </if>
+        ORDER BY r.room_no ASC
+    </select>
+
+    <select id="selectAllRoomRows" resultType="org.example.sbdemoc.view.model.RoomRow">
+        SELECT <include refid="roomColumns"/>
+        FROM room r
+        INNER JOIN room_type t ON r.type_id = t.id
+        ORDER BY r.floor ASC, r.room_no ASC
+    </select>
+
+    <!-- ========== 支付 ========== -->
+
+    <select id="selectPaymentPage" resultType="org.example.sbdemoc.view.model.PaymentRow">
+        SELECT p.id,
+               p.booking_id,
+               b.booking_no,
+               p.pay_method,
+               p.amount,
+               p.status,
+               p.trade_no,
+               DATE_FORMAT(p.paid_time, '%Y-%m-%d %H:%i') AS paid_time
+        FROM payment_record p
+        LEFT JOIN booking b ON p.booking_id = b.id
+        <where>
+            <if test="status != null and status != ''">
+                AND p.status = #{status}
+            </if>
+            <if test="method != null and method != ''">
+                AND p.pay_method = #{method}
+            </if>
+        </where>
+        ORDER BY p.id DESC
+    </select>
+
+    <select id="selectAllPaymentRows" resultType="org.example.sbdemoc.view.model.PaymentRow">
+        SELECT p.id,
+               p.booking_id,
+               b.booking_no,
+               p.pay_method,
+               p.amount,
+               p.status,
+               p.trade_no,
+               DATE_FORMAT(p.paid_time, '%Y-%m-%d %H:%i') AS paid_time
+        FROM payment_record p
+        LEFT JOIN booking b ON p.booking_id = b.id
+        ORDER BY p.id ASC
+    </select>
+
+    <!-- ========== 账号 ========== -->
+
+    <select id="selectUserPage" resultType="org.example.sbdemoc.view.model.UserRow">
+        SELECT id, username, real_name, role, phone, status
+        FROM sys_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%')
+                     OR real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY id ASC
+    </select>
+
+</mapper>
